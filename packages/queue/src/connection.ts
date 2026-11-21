@@ -1,10 +1,9 @@
 import Redis from "ioredis";
 
-
-// const redisUrl = process.env.REDIS_URL as string   // import dotenv 
-const redisUrl = "redis://localhost:6379"  
 export const createBullMQConnection = (isWorker = false) => {
+    const redisUrl = process.env.REDIS_URL || "redis://localhost:6379";
     return new Redis(redisUrl, {
         maxRetriesPerRequest: isWorker ? null : 1,
     })
 }
+
