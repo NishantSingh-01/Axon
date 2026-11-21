@@ -13,6 +13,7 @@ import {
 
 const connection = createBullMQConnection(true);
 
+
 const worker = new Worker<ProcessDocumentJobData>(
     "process-document-queue",
     async (job) => {
@@ -20,14 +21,12 @@ const worker = new Worker<ProcessDocumentJobData>(
         const { documentId, userId } = job.data;
 
         try {
-            // 1. Update status to PROCESSING
             await prisma.document.update({
                 where: { id: documentId },
                 data: { status: 'PROCESSING', errorMessage: null },
             });
             await job.updateProgress(10);
 
-            // 2. Fetch document record to retrieve Cloudinary source URL
             const doc = await prisma.document.findUnique({
                 where: {
                     id: documentId,
@@ -38,7 +37,6 @@ const worker = new Worker<ProcessDocumentJobData>(
                 throw new Error(`Document URL not found for document ID: ${documentId}`);
             }
 
-            // 3. Extract text from PDF
             console.log(`Extracting text from: ${pdfUrl}`);
             const text = await extractPdfText(pdfUrl);
             await job.updateProgress(30);
@@ -54,7 +52,6 @@ const worker = new Worker<ProcessDocumentJobData>(
             }
             await job.updateProgress(50);
 
-            // 5 & 6. Generate embeddings and store vectors in Qdrant
             console.log(`Generating embeddings & storing vectors for ${cleanChunks.length} chunks in Qdrant...`);
             await upsertDocument(
                 cleanChunks,
@@ -66,7 +63,6 @@ const worker = new Worker<ProcessDocumentJobData>(
             );
             await job.updateProgress(90);
 
-            // 7. Update document status to COMPLETED
             await prisma.document.update({
                 where: { id: documentId },
                 data: { status: 'COMPLETED' },
@@ -88,7 +84,6 @@ const worker = new Worker<ProcessDocumentJobData>(
                 error?.message
             );
 
-            // Only mark status as FAILED in DB when all retry attempts are exhausted
             if (isFinalAttempt) {
                 await prisma.document.update({
                     where: { id: documentId },
@@ -108,19 +103,26 @@ const worker = new Worker<ProcessDocumentJobData>(
     }
 );
 
-worker.on('completed', (job, result) => {
-    console.log(`Document job ${job.id} completed:`, result);
+worker.on('ready', () => {
+    console.log('Document worker connected to Redis');
 });
 
-worker.on('failed', (job, err) => {
-    console.error(`Document job ${job?.id} failed (attempt ${job?.attemptsMade}):`, err.message);
+worker.on('active', (job) => {
+    console.log(`Job ${job.id} started`);
+});
+
+worker.on('completed', (job) => {
+    console.log(`Job ${job.id} completed`);
 });
 
 worker.on('error', (err) => {
     console.error('Worker error:', err);
 });
+worker.on('failed', (job, err) => {
+    console.error(`Document job ${job?.id} failed (attempt ${job?.attemptsMade}):`, err.message);
+});
 
-// Graceful shutdown handling
+
 const handleShutdown = async (signal: string) => {
     console.log(`Received ${signal}. Gracefully closing BullMQ worker...`);
     try {
