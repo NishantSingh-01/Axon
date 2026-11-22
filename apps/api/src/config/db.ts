@@ -3,7 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/client"
 dotenv.config({ path: "../../.env" })
 
-const connectionString = process.env.DATABASE_URL
+const connectionString = process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5434/nexusai"
 if(!connectionString){
     throw new Error("DATABASE_URL is not defined")
 }

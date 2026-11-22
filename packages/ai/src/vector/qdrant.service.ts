@@ -1,4 +1,4 @@
-import { randomUUID } from "crypto";
+import { v5 as uuidv5 } from "uuid";
 import { qdrantClient } from "./qdrant.client";
 import dotenv from "dotenv";
 import { getEmbeddings } from "../embeddings/embedding.service";
@@ -7,6 +7,7 @@ import { RetrievalScope } from "../types/retrieval";
 dotenv.config({
     path: "../../../../.env",
 })
+const NEXUSAI_NAMESPACE = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 
 const collectionName = process.env.QDRANT_COLLECTION as string
 
@@ -18,7 +19,10 @@ export const upsertDocument = async (chunks: string[], scope: RetrievalScope) =>
 
     const vectors = await getEmbeddings(chunks)
     const points = vectors.map((vector, index) => ({
-        id: randomUUID(),
+        id: uuidv5(
+            `${scope.documentId}:${index}`,
+            NEXUSAI_NAMESPACE
+        ),
         vector: {
             text: vector
         },

@@ -30,8 +30,12 @@ const worker = new Worker<ProcessDocumentJobData>(
             const doc = await prisma.document.findUnique({
                 where: {
                     id: documentId,
+                    userId: userId,
                 },
-            });
+            })
+            if (!doc) {
+                throw new Error("Document not found or access denied");
+            }
             const pdfUrl = doc?.sourceUrl;
             if (!pdfUrl) {
                 throw new Error(`Document URL not found for document ID: ${documentId}`);
@@ -123,15 +127,61 @@ worker.on('failed', (job, err) => {
 });
 
 
+let isShuttingDown = false;
+
 const handleShutdown = async (signal: string) => {
-    console.log(`Received ${signal}. Gracefully closing BullMQ worker...`);
+    if (isShuttingDown) return;
+
+    isShuttingDown = true;
+
+    console.log(`Received ${signal}. Starting graceful shutdown...`);
+
     try {
+        // Stop accepting new jobs and wait for active jobs.
         await worker.close();
+
+        console.log("BullMQ worker closed.");
+
+        // Close the worker's Redis connection.
+        await connection.quit();
+
+        console.log("Redis connection closed.");
+
+        // Disconnect Prisma.
         await prisma.$disconnect();
-    } finally {
-        process.exit(0);
+
+        console.log("Prisma disconnected.");
+
+        process.exitCode = 0;
+    } catch (error) {
+        console.error("Error during graceful shutdown:", error);
+
+        connection.disconnect();
+
+        process.exitCode = 1;
     }
 };
 
-process.on('SIGINT', () => handleShutdown('SIGINT'));
-process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+process.once("SIGINT", () => {
+    void handleShutdown("SIGINT");
+});
+
+process.once("SIGTERM", () => {
+    void handleShutdown("SIGTERM");
+});
+
+// {
+//     SIGTERM received
+//       ↓
+// Stop accepting new jobs
+//       ↓
+// Finish currently active jobs
+//       ↓
+// Close BullMQ worker
+//       ↓
+// Close Redis connection
+//       ↓
+// Disconnect Prisma
+//       ↓
+// Exit process
+// }

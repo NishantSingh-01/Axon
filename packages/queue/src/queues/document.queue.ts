@@ -14,10 +14,10 @@ export const documentQueue = new Queue<ProcessDocumentJobData>("process-document
         attempts: 3,
         backoff: {
             type: 'exponential',
-            delay: 1000
+            delay: 2000
         },
-        removeOnComplete: true,
-        removeOnFail: false
+        removeOnComplete: { count: 1000 },
+        removeOnFail: { count: 5000 },
     }
 })
 

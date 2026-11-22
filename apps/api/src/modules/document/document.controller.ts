@@ -4,6 +4,7 @@ import { createDocument, deleteDocument, getAllDocuments, getDocumentById, getSt
 import { ApiResponse } from "../../utils/response.util";
 import logger from "../../config/logger";
 import { processDocumentQueue, type ProcessDocumentJobData } from '@axon/queue'
+import { prisma } from "../../config/db";
 
 export const uploadDocument = asyncHandler(async (req, res) => {
     if (!req.file) {
@@ -17,18 +18,68 @@ export const uploadDocument = asyncHandler(async (req, res) => {
     }
     const document = await createDocument(req.body.title, req.file, userId)
 
-    logger.info({ documentId: document.id, userId, title: document.title }, "Document queued for processing");
+    // logger.info({ documentId: document.id, userId, title: document.title }, "Document queued for processing");
 
-    const job = await processDocumentQueue.add(
-        'ingest-document',
-        {
-            documentId: document.id,
-            userId: userId
+    // const job = await processDocumentQueue.add(
+    //     'ingest-document',
+    //     {
+    //         documentId: document.id,
+    //         userId: userId
+    //     }
+    // )
+    // return res.status(202).json(
+    //     new ApiResponse(202, { document, jobId: job.id }, "Document queued for processing")
+    // )
+    try {
+        const job = await processDocumentQueue.add(
+            "ingest-document",
+            {
+                documentId: document.id,
+                userId,
+            },
+            {
+                jobId: `document-${document.id}`,
+            }
+        )
+        logger.info(
+            { documentId: document.id, userId, jobId: job.id },
+            "Document queued for processing"
+        )
+
+        return res.status(202).json(
+            new ApiResponse(
+                202,
+                { document, jobId: job.id },
+                "Document queued for processing"
+            )
+        );
+
+    } catch (error) {
+        logger.error(
+            { err: error, documentId: document.id, userId },
+            "Failed to enqueue document processing job"
+        );
+
+        try {
+            await prisma.document.update({
+                where: { id: document.id },
+                data: {
+                    status: "FAILED",
+                    errorMessage: "Unable to schedule document processing",
+                },
+            });
+        } catch (dbError) {
+            logger.error(
+                { err: dbError, documentId: document.id },
+                "Failed to update document status after enqueue failure"
+            );
         }
-    )
-    return res.status(202).json(
-        new ApiResponse(202, { document, jobId: job.id }, "Document queued for processing")
-    )
+
+        throw new ApiError(
+            503,
+            "Document uploaded, but processing could not be scheduled. Please try again."
+        )
+    }
 })
 
 export const fetchAllDocuments = asyncHandler(async (req, res) => {
