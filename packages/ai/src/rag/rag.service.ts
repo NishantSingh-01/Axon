@@ -1,7 +1,7 @@
 import { generateResponse } from "../llm/client";
 import { buildPrompt } from "./promptBuilder";
-import { documentRetrieverForDocument, documentRetrieverForUser, type RetrievedChunk } from "../rag/retriever";
-import type { RetrievalScope } from "../types/retrieval";
+import { documentRetrieverForDocument, documentRetrieverForUser } from "../rag/retriever";
+import type { RetrievalScope, RetrievedChunk } from "../types/retrieval";
 import { generateRagResponse } from "../llm/rag.client";
 export interface RagResult {
     answer: string;

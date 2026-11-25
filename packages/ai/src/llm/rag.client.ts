@@ -1,4 +1,3 @@
-
 import Groq from "groq-sdk";
 import dotenv from "dotenv";
 
@@ -8,7 +7,8 @@ const groq = new Groq({
     apiKey: process.env.GROQ_API_KEY,
 });
 
-const model = process.env.LLM_MODEL || "llama-3.3-70b-versatile";
+const model = process.env.LLM_MODEL || "openai/gpt-oss-20b";
+
 const SYSTEM_PROMPT = `
 You are an expert AI assistant for Axon. 
 Answer strictly based on the provided document context.
@@ -23,7 +23,7 @@ Answer strictly based on the provided document context.
 6. Do not answer if the question is not related to the documents or context.
 7. If the chunks are empty, it means there is no relevant information in the documents.
 
-Remember: Accuracy based on the context is your top priority.`
+Remember: Accuracy based on the context is your top priority.`;
 
 export const generateRagResponse = async (
     prompt: string
@@ -54,4 +54,80 @@ export const generateRagResponse = async (
     }
 
     return answer;
+
+    //checkkkkkkkkkk
+};
+
+export interface ChatHistoryMessage {
+    role: "user" | "assistant";
+    content: string;
+}
+
+export const generateRagCompletion = async (params: {
+    systemPrompt: string;
+    history?: ChatHistoryMessage[];
+    question: string;
+}): Promise<string> => {
+    const messages: Groq.Chat.Completions.ChatCompletionMessageParam[] = [
+        {
+            role: "system",
+            content: params.systemPrompt,
+        },
+        ...(params.history || []).map((m) => ({
+            role: m.role as "user" | "assistant",
+            content: m.content,
+        })),
+        {
+            role: "user",
+            content: params.question,
+        },
+    ];
+
+    const response = await groq.chat.completions.create({
+        model,
+        messages,
+        temperature: 0.2,
+    });
+
+    const answer = response.choices[0]?.message?.content;
+    if (!answer) {
+        throw new Error("LLM returned an empty response");
+    }
+
+    return answer;
+};
+
+export async function* streamRagCompletion(params: {
+    systemPrompt: string;
+    history?: ChatHistoryMessage[];
+    question: string;
+}) {
+    const messages: Groq.Chat.Completions.ChatCompletionMessageParam[] = [
+        {
+            role: "system",
+            content: params.systemPrompt,
+        },
+        ...(params.history || []).map((m) => ({
+            role: m.role as "user" | "assistant",
+            content: m.content,
+        })),
+        {
+            role: "user",
+            content: params.question,
+        },
+    ];
+
+    const stream = await groq.chat.completions.create({
+        model,
+        messages,
+        temperature: 0.2,
+        stream: true,
+    });
+
+    for await (const chunk of stream) {
+        const token = chunk.choices[0]?.delta?.content || "";
+        if (token) {
+            yield token;
+        }
+    }
 }
