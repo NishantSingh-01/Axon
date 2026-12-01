@@ -5,8 +5,9 @@ import { ApiResponse } from "../../utils/response.util";
 import logger from "../../config/logger";
 import { processDocumentQueue, type ProcessDocumentJobData } from '@axon/queue'
 import { prisma } from "../../config/db";
+import { Request , Response } from "express";
 
-export const uploadDocument = asyncHandler(async (req, res) => {
+export const uploadDocument = asyncHandler(async (req:Request, res:Response) => {
     if (!req.file) {
         logger.warn("Document upload rejected: No file provided");
         throw new ApiError(400, "Document file is required");
@@ -82,7 +83,7 @@ export const uploadDocument = asyncHandler(async (req, res) => {
     }
 })
 
-export const fetchAllDocuments = asyncHandler(async (req, res) => {
+export const fetchAllDocuments = asyncHandler(async (req:Request, res:Response) => {
     const userId = req.user?.id
     if (!userId) {
         logger.warn("Fetch all documents rejected: Unauthorized user");
@@ -97,7 +98,7 @@ export const fetchAllDocuments = asyncHandler(async (req, res) => {
     )
 })
 
-export const fetchDocumentById = asyncHandler(async (req, res) => {
+export const fetchDocumentById = asyncHandler(async (req:Request, res:Response) => {
     const userId = req.user?.id
     if (!userId) {
         logger.warn("Fetch document by ID rejected: Unauthorized user");
@@ -139,7 +140,7 @@ export const deleteDocumentById = asyncHandler(async (req, res) => {
         new ApiResponse(200, { document }, "Document deleted successfully")
     )
 })
-export const updateDocumentById = asyncHandler(async (req, res) => {
+export const updateDocumentById = asyncHandler(async (req:Request, res:Response) => {
     const userId = req.user?.id
     if (!userId) {
         logger.warn("Update document rejected: Unauthorized user");
@@ -160,7 +161,7 @@ export const updateDocumentById = asyncHandler(async (req, res) => {
         new ApiResponse(200, { document }, "Document updated successfully")
     )
 })
-export const getDocumentStatus = asyncHandler(async (req, res) => {
+export const getDocumentStatus = asyncHandler(async (req:Request, res:Response) => {
     const userId = req.user?.id
     if (!userId) {
         logger.warn("Get document status rejected: Unauthorized user");
