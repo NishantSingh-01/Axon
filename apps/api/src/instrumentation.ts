@@ -14,10 +14,8 @@ import {
 
 // Configure OpenTelemetry SDK
 const sdk = new NodeSDK({
-  // Export distributed traces to terminal
   traceExporter: new ConsoleSpanExporter(),
 
-  // Export metrics every 10 seconds
   metricReaders: [
     new PeriodicExportingMetricReader({
       exporter: new ConsoleMetricExporter(),
