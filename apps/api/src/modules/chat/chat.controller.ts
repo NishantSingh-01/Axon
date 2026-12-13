@@ -31,9 +31,7 @@ export const createConversationHandler = asyncHandler(async (req: Request, res: 
         .json(new ApiResponse(201, conversation, "Conversation created successfully"));
 });
 
-/**
- * GET /api/conversations
- */
+
 export const listConversationsHandler = asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
