@@ -58,9 +58,7 @@ export const getConversationHandler = asyncHandler(async (req: Request, res: Res
         .json(new ApiResponse(200, conversation, "Conversation details retrieved successfully"));
 });
 
-/**
- * PATCH /api/conversations/:id
- */
+
 export const renameConversationHandler = asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {

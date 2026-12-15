@@ -22,9 +22,8 @@ export interface StreamEvent {
     data: any;
 }
 
-/**
- * 1. Create a new conversation
- */
+
+
 export const createConversation = async (
     userId: string,
     data: { title?: string; documentIds?: string[] }
