@@ -44,9 +44,7 @@ export const listConversationsHandler = asyncHandler(async (req: Request, res: R
         .json(new ApiResponse(200, result, "Conversations retrieved successfully"));
 });
 
-/**
- * GET /api/conversations/:id
- */
+
 export const getConversationHandler = asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
