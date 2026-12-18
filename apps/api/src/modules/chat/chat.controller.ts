@@ -72,9 +72,7 @@ export const renameConversationHandler = asyncHandler(async (req: Request, res: 
         .json(new ApiResponse(200, updated, "Conversation renamed successfully"));
 });
 
-/**
- * DELETE /api/conversations/:id
- */
+
 export const deleteConversationHandler = asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
@@ -86,11 +84,7 @@ export const deleteConversationHandler = asyncHandler(async (req: Request, res: 
     return res
         .status(200)
         .json(new ApiResponse(200, result, "Conversation deleted successfully"));
-});
-
-/**
- * POST /api/conversations/:id/documents
- */
+})
 export const attachDocumentHandler = asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
@@ -104,9 +98,7 @@ export const attachDocumentHandler = asyncHandler(async (req: Request, res: Resp
         .json(new ApiResponse(200, result, "Document attached successfully"));
 });
 
-/**
- * DELETE /api/conversations/:id/documents/:documentId
- */
+
 export const detachDocumentHandler = asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
@@ -121,9 +113,7 @@ export const detachDocumentHandler = asyncHandler(async (req: Request, res: Resp
         .json(new ApiResponse(200, result, "Document detached successfully"));
 });
 
-/**
- * GET /api/conversations/:id/messages
- */
+
 export const getMessagesHandler = asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
@@ -137,10 +127,7 @@ export const getMessagesHandler = asyncHandler(async (req: Request, res: Respons
         .json(new ApiResponse(200, result, "Message history retrieved successfully"));
 });
 
-/**
- * POST /api/conversations/:id/messages
- * Supports standard JSON response and Server-Sent Events (SSE) streaming
- */
+
 export const sendMessageHandler = asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
