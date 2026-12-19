@@ -10,6 +10,7 @@ const connection = createBullMQConnection
 export const worker = new Worker(
     "queue",
     async (job) => {
+        
     },
     {
         connection,
